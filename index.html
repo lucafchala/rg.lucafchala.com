@@ -409,59 +409,48 @@
   </div>
 
   <script>
-    const SESSION_KEY = 'rg_auth';
-
-    function getExpectedPin() {
-      const meta = document.querySelector('meta[name="x-pin-hash"]');
-      return meta ? meta.content : null;
-    }
-
-    async function hashPin(pin) {
-      const enc = new TextEncoder().encode('rg::' + pin);
-      const buf = await crypto.subtle.digest('SHA-256', enc);
-      return Array.from(new Uint8Array(buf)).map(b => b.toString(16).padStart(2,'0')).join('');
-    }
-
+    // O PIN é conferido no servidor (POST /api/pin, ver _worker.js); a sessão
+    // fica num cookie HttpOnly. A página só sabe se há sessão: data-sessao="1".
     async function checkPin() {
       const input = document.getElementById('pin-input');
       const errorEl = document.getElementById('pin-error');
       const pin = input.value.trim();
       if (!pin) return;
-
-      const expected = getExpectedPin();
-      if (!expected) { unlock(); return; }
-
-      const hashed = await hashPin(pin);
-      if (hashed === expected) {
-        sessionStorage.setItem(SESSION_KEY, '1');
-        unlock();
-      } else {
-        errorEl.textContent = 'PIN incorreto.';
-        input.classList.add('error');
-        input.value = '';
-        setTimeout(() => {
-          input.classList.remove('error');
-          errorEl.textContent = '';
-        }, 1200);
-        input.focus();
+      let r;
+      try {
+        r = await fetch('/api/pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }), credentials: 'same-origin' });
+      } catch (e) {
+        r = null;
       }
+      if (r && r.status === 204) {
+        unlock();
+        return;
+      }
+      errorEl.textContent = !r ? 'Sem conexão. Tente de novo.'
+        : r.status === 429 ? 'Muitas tentativas. Espere 15 minutos.'
+        : r.status === 401 ? 'PIN incorreto.'
+        : 'Não deu para conferir agora. Tente de novo.';
+      input.classList.add('error');
+      input.value = '';
+      setTimeout(() => {
+        input.classList.remove('error');
+        errorEl.textContent = '';
+      }, r && r.status === 429 ? 4000 : 1200);
+      input.focus();
     }
-
     function unlock() {
       document.getElementById('gate').style.display = 'none';
       document.getElementById('menu').style.display = 'block';
     }
-
-    function logout() {
-      sessionStorage.removeItem(SESSION_KEY);
+    async function logout() {
+      try { await fetch('/api/sair', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* recarrega mesmo assim */ }
       location.reload();
     }
-
     document.getElementById('pin-input').addEventListener('keydown', e => {
       if (e.key === 'Enter') checkPin();
     });
 
-    if (sessionStorage.getItem(SESSION_KEY) === '1') unlock();
+    if (document.documentElement.dataset.sessao === '1') unlock();
   </script>
 </body>
 </html>
