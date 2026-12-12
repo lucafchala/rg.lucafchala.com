@@ -1,4 +1,19 @@
 # rg.lucafchala.com
+
+Guias para digitalizar, enviar, receber e imprimir o RG, atrás de um PIN.
+
+## PIN (conferido no servidor)
+
+- **Quem confere é o `_worker.js`, não a página.** A tela do PIN manda `POST /api/pin` com `{pin}`; o Worker compara `SHA-256("rg::" + pin)` com a variável `PIN_HASH` em tempo constante. A página nunca recebe o PIN nem o hash.
+- **Sessão:** PIN certo → cookie `rg_sessao` (`HttpOnly`, `Secure`, `SameSite=Strict`, 12 h), assinado com HMAC. "Sair da sessão" chama `POST /api/sair`, que apaga o cookie.
+- **Guias protegidos no servidor:** `catalog`, `scan`, `send`, `receive` e `print` (com ou sem `.html`) só saem com sessão válida; sem ela, `302` para `/`. A página inicial recebe `<html data-sessao="1">` quando já há sessão e abre o menu direto.
+- **Limite:** 5 erros a cada 15 minutos por IP (IPv6 conta pelo /64); depois, `429`. O contador fica no Cache API, por data center (não há KV neste projeto).
+- **Variáveis** (painel do Cloudflare Pages): `PIN_HASH` (obrigatória; sem ela, guias fechados e `503` no POST) e `SESSAO_SEGREDO` (opcional, chave do HMAC; sem ela a chave sai do `PIN_HASH`).
+- **Até 12/2026 o hash ia dentro da página.** Quem guardou aquele valor ainda consegue testar PINs fora do site, e forjar o cookie enquanto a chave sair do `PIN_HASH`. Trocar o PIN (novo `PIN_HASH`) fecha as duas coisas.
+
+## Aviso de lançamento de álbum
+
+# rg.lucafchala.com
 ## Aviso de lançamento de álbum (fotos)
 
 Quando o fotos.lucafchala.com lança um álbum com **"Destaque máximo no site"** marcado, a tela do PIN mostra, logo acima do cadeado, um cartão azul: "TURMA 2026 · COLÉGIO SANTA CRUZ **Entre Nós** · o álbum está no ar · Ver o álbum →". Até lá, nada muda.

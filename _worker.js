@@ -1,33 +1,134 @@
 /**
- * _worker.js — Cloudflare Pages Worker
+ * _worker.js — Cloudflare Pages Worker do rg.lucafchala.com
  *
- * Intercepts requests to index.html and injects a
- * <meta name="x-pin-hash"> tag containing SHA-256(salt + PIN).
+ * O PIN é conferido AQUI, no servidor. A página nunca recebe o PIN nem o hash.
  *
- * The PIN itself never leaves the server. The client hashes
- * the user's input and compares against the injected hash.
+ *   POST /api/pin   {pin}  → 204 + cookie de sessão | 401 errado | 429 muitas tentativas
+ *   POST /api/sair         → 204 e apaga o cookie
+ *   Guias (*.html fora a inicial) sem sessão válida → 302 para /
  *
- * Environment variable required (set in Cloudflare Pages dashboard):
- *   PIN_HASH  — SHA-256 hex of "rg::" + your PIN
- *               Generate with: node -e "
- *                 const crypto=require('crypto');
- *                 process.stdout.write(
- *                   crypto.createHash('sha256')
- *                     .update('rg::YOUR_PIN_HERE')
- *                     .digest('hex')
- *                 );"
+ * Variáveis (painel do Cloudflare Pages):
+ *   PIN_HASH        — SHA-256 hex de "rg::" + PIN (obrigatória; sem ela, tudo fechado)
+ *   SESSAO_SEGREDO  — opcional: chave do HMAC do cookie. Sem ela a chave sai do
+ *                     PIN_HASH. Atenção: até 12/2026 o PIN_HASH ia dentro da
+ *                     página; quem guardou aquele valor pode forjar cookie até o
+ *                     PIN ser trocado (o que troca o PIN_HASH) ou SESSAO_SEGREDO
+ *                     ser definido.
  */
+
+const COOKIE = 'rg_sessao';
+const SESSAO_S = 12 * 3600;
+const TENTATIVAS = 5;          // erros permitidos…
+const JANELA_S = 15 * 60;      // …nesta janela, por IP (/64 em IPv6)
+const PUBLICAS = new Set(['/', '/index.html']);
+
+const hex = (buf) => [...new Uint8Array(buf)].map((b) => b.toString(16).padStart(2, '0')).join('');
+const b64url = (buf) => btoa(String.fromCharCode(...new Uint8Array(buf))).replace(/\+/g, '-').replace(/\//g, '_').replace(/=+$/, '');
+
+/** Comparação em tempo constante (o tamanho não é segredo aqui). */
+function iguais(a, b) {
+  if (typeof a !== 'string' || typeof b !== 'string' || a.length !== b.length) return false;
+  let d = 0;
+  for (let i = 0; i < a.length; i++) d |= a.charCodeAt(i) ^ b.charCodeAt(i);
+  return d === 0;
+}
+
+async function sha256hex(s) {
+  return hex(await crypto.subtle.digest('SHA-256', new TextEncoder().encode(s)));
+}
+
+async function chaveSessao(env) {
+  const base = env.SESSAO_SEGREDO || `rg-sessao::${env.PIN_HASH}`;
+  return crypto.subtle.importKey('raw', new TextEncoder().encode(base), { name: 'HMAC', hash: 'SHA-256' }, false, ['sign']);
+}
+
+async function assina(env, exp) {
+  return b64url(await crypto.subtle.sign('HMAC', await chaveSessao(env), new TextEncoder().encode(`rg:${exp}`)));
+}
+
+function lerCookie(request, nome) {
+  const c = request.headers.get('Cookie') || '';
+  for (const parte of c.split(';')) {
+    const [k, ...v] = parte.trim().split('=');
+    if (k === nome) return v.join('=');
+  }
+  return '';
+}
+
+async function sessaoValida(request, env) {
+  if (!env.PIN_HASH) return false;
+  const [exp, sig] = lerCookie(request, COOKIE).split('.');
+  if (!exp || !sig || !/^\d+$/.test(exp) || Number(exp) < Date.now() / 1000) return false;
+  return iguais(sig, await assina(env, exp));
+}
+
+/** IPv6 conta pelo /64 inteiro: trocar o fim do endereço não dá tentativas novas. */
+function ipParaLimite(ip) {
+  if (!ip || !ip.includes(':')) return ip || 'sem-ip';
+  const [esq, dir = ''] = ip.split('::');
+  const a = esq ? esq.split(':') : [];
+  const b = dir ? dir.split(':') : [];
+  const g = [...a, ...Array(Math.max(0, 8 - a.length - b.length)).fill('0'), ...b];
+  return g.slice(0, 4).map((x) => (parseInt(x, 16) || 0).toString(16)).join(':') + '::/64';
+}
+
+// Contador no Cache API: por data center, sem KV. Basta para segurar quem tenta
+// adivinhar um PIN curto; não é um limite global.
+const urlLimite = (ip) => `https://rg-limite.invalid/${encodeURIComponent(ipParaLimite(ip))}`;
+async function erros(ip) {
+  const r = await caches.default.match(urlLimite(ip));
+  return r ? Number(await r.text()) || 0 : 0;
+}
+async function anotaErro(ip, n) {
+  await caches.default.put(urlLimite(ip), new Response(String(n), { headers: { 'Cache-Control': `max-age=${JANELA_S}` } }));
+}
+
+const semCache = { 'Cache-Control': 'no-store' };
+const json = (status, corpo, extra = {}) => new Response(corpo === null ? null : JSON.stringify(corpo), {
+  status, headers: { ...semCache, ...(corpo === null ? {} : { 'Content-Type': 'application/json' }), ...extra },
+});
+
+async function entrar(request, env) {
+  if (!env.PIN_HASH) return json(503, { erro: 'PIN não configurado' });
+  const origem = request.headers.get('Origin');
+  if (origem && origem !== new URL(request.url).origin) return json(403, { erro: 'origem' });
+  const ip = request.headers.get('CF-Connecting-IP') || '';
+  const n = await erros(ip);
+  if (n >= TENTATIVAS) return json(429, { erro: 'muitas tentativas' }, { 'Retry-After': String(JANELA_S) });
+  let pin = '';
+  try { pin = String((await request.json()).pin || '').trim().slice(0, 32); } catch { /* corpo inválido = PIN vazio */ }
+  if (!pin || !iguais(await sha256hex(`rg::${pin}`), String(env.PIN_HASH).toLowerCase())) {
+    await anotaErro(ip, n + 1);
+    return json(401, { erro: 'PIN incorreto', restam: Math.max(0, TENTATIVAS - n - 1) });
+  }
+  await caches.default.delete(urlLimite(ip));
+  const exp = Math.floor(Date.now() / 1000) + SESSAO_S;
+  return json(204, null, { 'Set-Cookie': `${COOKIE}=${exp}.${await assina(env, exp)}; Path=/; Max-Age=${SESSAO_S}; HttpOnly; Secure; SameSite=Strict` });
+}
+
+const ehGuia = (p) => p.endsWith('.html') ? !PUBLICAS.has(p) : ['/catalog', '/print', '/receive', '/scan', '/send'].includes(p);
 
 export default {
   async fetch(request, env, ctx) {
     const url = new URL(request.url);
+    const p = url.pathname;
 
-    // Only transform index.html (and bare /)
-    const isIndex = url.pathname === '/' || url.pathname === '/index.html';
-
-    if (!isIndex || request.method !== 'GET') {
-      return env.ASSETS.fetch(request);
+    if (p === '/api/pin') return request.method === 'POST' ? entrar(request, env) : json(405, { erro: 'use POST' }, { Allow: 'POST' });
+    if (p === '/api/sair') {
+      return request.method === 'POST'
+        ? json(204, null, { 'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict` })
+        : json(405, { erro: 'use POST' }, { Allow: 'POST' });
     }
+
+    if (ehGuia(p)) {
+      if (!(await sessaoValida(request, env))) return new Response(null, { status: 302, headers: { Location: '/', ...semCache } });
+      const r = await env.ASSETS.fetch(request);
+      const h = new Headers(r.headers);
+      h.set('Cache-Control', 'no-store');
+      return new Response(r.body, { status: r.status, headers: h });
+    }
+
+    if (!PUBLICAS.has(p) || request.method !== 'GET') return env.ASSETS.fetch(request);
 
     // Sem validação condicional: a resposta é no-store, e um 304 aqui viraria
     // uma página vazia depois do .text().
@@ -39,29 +140,23 @@ export default {
 
     let html = await response.text();
 
-    // Inject the hash into <head>
-    if (env.PIN_HASH) {
-      html = html.replace(
-        '</head>',
-        `  <meta name="x-pin-hash" content="${env.PIN_HASH}" />\n</head>`
-      );
-    }
+    // A página só fica sabendo SE há sessão (para abrir o menu direto), nunca o PIN.
+    if (await sessaoValida(request, env)) html = html.replace('<html', '<html data-sessao="1"');
 
     // Aviso de lançamento de álbum do fotos (ver o bloco no fim do arquivo).
     // Falhou? A página sai sem ele.
     try {
-      html = injeta(html, await lerDestaque((p) => ctx.waitUntil(p)));
+      html = injeta(html, await lerDestaque((p2) => ctx.waitUntil(p2)));
     } catch (e) {
       console.error('destaque: faixa não posta', e);
     }
 
     // Headers, não objeto: com o spread, "content-type" (do asset) e
-    // "Content-Type" eram duas chaves e o valor saía repetido
-    // ("text/html; charset=utf-8, text/html; charset=utf-8"). E o corpo
+    // "Content-Type" eram duas chaves e o valor saía repetido. E o corpo
     // mudou: Content-Length e ETag do asset original não valem mais.
     const headers = new Headers(response.headers);
     headers.set('Content-Type', 'text/html; charset=utf-8');
-    headers.set('Cache-Control', 'no-store'); // Prevent caching of the injected hash
+    headers.set('Cache-Control', 'no-store');
     headers.delete('Content-Length');
     headers.delete('ETag');
     return new Response(html, { status: response.status, headers });

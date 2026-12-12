@@ -190,7 +190,7 @@
 </head>
 <body>
 
-  <div id="auth-block">
+  <div id="auth-block" class="hidden">
     <div style="font-size:28px">🔒</div>
     <div>Sessão expirada.</div>
     <a href="index.html" style="color:var(--accent); font-weight:600">Voltar ao início →</a>
@@ -329,12 +329,5 @@
 
   </div>
 
-  <script>
-    if (sessionStorage.getItem('rg_auth') !== '1') {
-      document.getElementById('auth-block').classList.remove('hidden');
-    } else {
-      document.getElementById('auth-block').classList.add('hidden');
-    }
-  </script>
 </body>
 </html>
