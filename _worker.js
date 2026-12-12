@@ -55,15 +55,16 @@ export default {
       console.error('destaque: faixa não posta', e);
     }
 
-    return new Response(html, {
-      status: response.status,
-      headers: {
-        ...Object.fromEntries(response.headers),
-        'Content-Type': 'text/html; charset=utf-8',
-        // Prevent caching of the injected hash
-        'Cache-Control': 'no-store',
-      },
-    });
+    // Headers, não objeto: com o spread, "content-type" (do asset) e
+    // "Content-Type" eram duas chaves e o valor saía repetido
+    // ("text/html; charset=utf-8, text/html; charset=utf-8"). E o corpo
+    // mudou: Content-Length e ETag do asset original não valem mais.
+    const headers = new Headers(response.headers);
+    headers.set('Content-Type', 'text/html; charset=utf-8');
+    headers.set('Cache-Control', 'no-store'); // Prevent caching of the injected hash
+    headers.delete('Content-Length');
+    headers.delete('ETag');
+    return new Response(html, { status: response.status, headers });
   },
 };
 
