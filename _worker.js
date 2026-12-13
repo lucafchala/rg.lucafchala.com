@@ -108,60 +108,83 @@ async function entrar(request, env) {
 
 const ehGuia = (p) => p.endsWith('.html') ? !PUBLICAS.has(p) : ['/catalog', '/print', '/receive', '/scan', '/send'].includes(p);
 
+// Cabeçalhos de segurança em TODA resposta. No modo avançado (_worker.js) o
+// Pages não garante o _headers nas respostas que passam pelo Worker, então
+// eles saem daqui.
+const SEGURANCA = {
+  'X-Frame-Options': 'DENY',
+  'X-Content-Type-Options': 'nosniff',
+  'Referrer-Policy': 'no-referrer',
+  'Permissions-Policy': 'geolocation=(), camera=(), microphone=()',
+  'Cross-Origin-Opener-Policy': 'same-origin',
+  // Área pessoal: fora dos buscadores.
+  'X-Robots-Tag': 'noindex, nofollow',
+};
+
+function comSeguranca(res) {
+  const r = new Response(res.body, res);
+  for (const [k, v] of Object.entries(SEGURANCA)) r.headers.set(k, v);
+  return r;
+}
+
 export default {
   async fetch(request, env, ctx) {
-    const url = new URL(request.url);
-    const p = url.pathname;
-
-    if (p === '/api/pin') return request.method === 'POST' ? entrar(request, env) : json(405, { erro: 'use POST' }, { Allow: 'POST' });
-    if (p === '/api/sair') {
-      return request.method === 'POST'
-        ? json(204, null, { 'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict` })
-        : json(405, { erro: 'use POST' }, { Allow: 'POST' });
-    }
-
-    if (ehGuia(p)) {
-      if (!(await sessaoValida(request, env))) return new Response(null, { status: 302, headers: { Location: '/', ...semCache } });
-      const r = await env.ASSETS.fetch(request);
-      const h = new Headers(r.headers);
-      h.set('Cache-Control', 'no-store');
-      return new Response(r.body, { status: r.status, headers: h });
-    }
-
-    if (!PUBLICAS.has(p) || request.method !== 'GET') return env.ASSETS.fetch(request);
-
-    // Sem validação condicional: a resposta é no-store, e um 304 aqui viraria
-    // uma página vazia depois do .text().
-    const pedido = new Request(request);
-    pedido.headers.delete('If-None-Match');
-    pedido.headers.delete('If-Modified-Since');
-    const response = await env.ASSETS.fetch(pedido);
-    if (response.status !== 200) return response;
-
-    let html = await response.text();
-
-    // A página só fica sabendo SE há sessão (para abrir o menu direto), nunca o PIN.
-    if (await sessaoValida(request, env)) html = html.replace('<html', '<html data-sessao="1"');
-
-    // Aviso de lançamento de álbum do fotos (ver o bloco no fim do arquivo).
-    // Falhou? A página sai sem ele.
-    try {
-      html = injeta(html, await lerDestaque((p2) => ctx.waitUntil(p2)));
-    } catch (e) {
-      console.error('destaque: faixa não posta', e);
-    }
-
-    // Headers, não objeto: com o spread, "content-type" (do asset) e
-    // "Content-Type" eram duas chaves e o valor saía repetido. E o corpo
-    // mudou: Content-Length e ETag do asset original não valem mais.
-    const headers = new Headers(response.headers);
-    headers.set('Content-Type', 'text/html; charset=utf-8');
-    headers.set('Cache-Control', 'no-store');
-    headers.delete('Content-Length');
-    headers.delete('ETag');
-    return new Response(html, { status: response.status, headers });
+    return comSeguranca(await responder(request, env, ctx));
   },
 };
+
+async function responder(request, env, ctx) {
+  const url = new URL(request.url);
+  const p = url.pathname;
+
+  if (p === '/api/pin') return request.method === 'POST' ? entrar(request, env) : json(405, { erro: 'use POST' }, { Allow: 'POST' });
+  if (p === '/api/sair') {
+    return request.method === 'POST'
+      ? json(204, null, { 'Set-Cookie': `${COOKIE}=; Path=/; Max-Age=0; HttpOnly; Secure; SameSite=Strict` })
+      : json(405, { erro: 'use POST' }, { Allow: 'POST' });
+  }
+
+  if (ehGuia(p)) {
+    if (!(await sessaoValida(request, env))) return new Response(null, { status: 302, headers: { Location: '/', ...semCache } });
+    const r = await env.ASSETS.fetch(request);
+    const h = new Headers(r.headers);
+    h.set('Cache-Control', 'no-store');
+    return new Response(r.body, { status: r.status, headers: h });
+  }
+
+  if (!PUBLICAS.has(p) || request.method !== 'GET') return env.ASSETS.fetch(request);
+
+  // Sem validação condicional: a resposta é no-store, e um 304 aqui viraria
+  // uma página vazia depois do .text().
+  const pedido = new Request(request);
+  pedido.headers.delete('If-None-Match');
+  pedido.headers.delete('If-Modified-Since');
+  const response = await env.ASSETS.fetch(pedido);
+  if (response.status !== 200) return response;
+
+  let html = await response.text();
+
+  // A página só fica sabendo SE há sessão (para abrir o menu direto), nunca o PIN.
+  if (await sessaoValida(request, env)) html = html.replace('<html', '<html data-sessao="1"');
+
+  // Aviso de lançamento de álbum do fotos (ver o bloco no fim do arquivo).
+  // Falhou? A página sai sem ele.
+  try {
+    html = injeta(html, await lerDestaque((p2) => ctx.waitUntil(p2)));
+  } catch (e) {
+    console.error('destaque: faixa não posta', e);
+  }
+
+  // Headers, não objeto: com o spread, "content-type" (do asset) e
+  // "Content-Type" eram duas chaves e o valor saía repetido. E o corpo
+  // mudou: Content-Length e ETag do asset original não valem mais.
+  const headers = new Headers(response.headers);
+  headers.set('Content-Type', 'text/html; charset=utf-8');
+  headers.set('Cache-Control', 'no-store');
+  headers.delete('Content-Length');
+  headers.delete('ETag');
+  return new Response(html, { status: response.status, headers });
+}
 
 // ─────────────────────────────────────────────────────────────────────────
 // Aviso de lançamento de álbum do fotos, posto no HTML pelo servidor: nenhum

@@ -1,8 +1,9 @@
+# Cabeçalhos de segurança para todas as rotas. O _worker.js põe os mesmos em
+# toda resposta; este arquivo fica como reforço para os arquivos estáticos.
 /*
-  Security headers for all routes
-*/
   X-Frame-Options: DENY
   X-Content-Type-Options: nosniff
   Referrer-Policy: no-referrer
   Permissions-Policy: geolocation=(), camera=(), microphone=()
-  X-XSS-Protection: 1; mode=block
+  Cross-Origin-Opener-Policy: same-origin
+  X-Robots-Tag: noindex, nofollow
