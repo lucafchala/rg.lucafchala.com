@@ -1,6 +1,15 @@
 # rg.lucafchala.com
 
-Guias para digitalizar, enviar, receber e imprimir o RG, atrás de um PIN.
+Guias para digitalizar, enviar, receber e imprimir o RG, atrás de um PIN. Cloudflare Pages, sem build; cada push na `main` publica.
+
+| Arquivo | O que é |
+|---|---|
+| `index.html` | Tela do PIN e, com sessão, o menu |
+| `catalog.html` | "O que você precisa?": leva ao guia certo |
+| `scan.html`, `send.html`, `receive.html`, `print.html` | Os quatro guias |
+| `_worker.js` | Confere o PIN, protege os guias e põe o aviso de álbum |
+| `destaque.css` | Estilo do aviso de álbum |
+| `_headers` | Cabeçalhos de segurança |
 
 ## PIN (conferido no servidor)
 
@@ -13,7 +22,7 @@ Guias para digitalizar, enviar, receber e imprimir o RG, atrás de um PIN.
 
 ## Aviso de lançamento de álbum (fotos)
 
-Quando o fotos.lucafchala.com lança um álbum com **"Destaque máximo no site"** marcado, a tela do PIN mostra, logo acima do cadeado, um cartão azul: "TURMA 2026 · COLÉGIO SANTA CRUZ **Entre Nós** · o álbum está no ar · Ver o álbum →". Até lá, nada muda.
+Quando o fotos.lucafchala.com lança um álbum com **"Destaque máximo no site"** marcado, a tela do PIN mostra, logo acima do cadeado, um cartão azul: "TURMA 2026 · COLÉGIO SANTA CRUZ **Entre Nós** · o álbum está no ar · Ver o álbum →". Em 21/12/2026 o destaque está ligado, com o Entre Nós; quando for desligado no painel do fotos, a tela volta ao normal.
 
 - **Posto pelo servidor, sem script na página.** O `_worker.js` (bloco no fim do arquivo) pergunta a `https://fotos.lucafchala.com/api/destaque` e põe o cartão depois do `<body>` e o `/destaque.css` no `<head>`. A página guarda dados de documento, então não roda script de outra origem.
 - **Só na página inicial** (a do PIN). Impressão, catálogo e guias ficam de fora.
