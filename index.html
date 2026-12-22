@@ -329,7 +329,7 @@
 
   <!-- PIN GATE -->
   <main id="gate">
-    <div class="lock-icon">🔒</div>
+    <div class="lock-icon" aria-hidden="true">🔒</div>
     <h1>Acesso restrito</h1>
     <p>Digite o PIN para acessar os guias.</p>
     <div class="pin-row">
@@ -343,7 +343,7 @@
         autocomplete="off"
         autofocus
       />
-      <button id="pin-btn" onclick="checkPin()" title="Entrar">→</button>
+      <button id="pin-btn" type="button" onclick="checkPin()" title="Entrar" aria-label="Entrar">→</button>
     </div>
     <div id="pin-error" role="alert"></div>
   </main>
@@ -434,10 +434,6 @@
         : 'Não deu para conferir agora. Tente de novo.';
       input.classList.add('error');
       input.value = '';
-      setTimeout(() => {
-        input.classList.remove('error');
-        errorEl.textContent = '';
-      }, r && r.status === 429 ? 4000 : 1200);
       input.focus();
     }
     function unlock() {
@@ -450,6 +446,12 @@
     }
     document.getElementById('pin-input').addEventListener('keydown', e => {
       if (e.key === 'Enter') checkPin();
+    });
+    // A mensagem fica até a pessoa digitar de novo: sumindo sozinha em 1 s não
+    // dava tempo de ler.
+    document.getElementById('pin-input').addEventListener('input', e => {
+      e.target.classList.remove('error');
+      document.getElementById('pin-error').textContent = '';
     });
 
     if (document.documentElement.dataset.sessao === '1') unlock();

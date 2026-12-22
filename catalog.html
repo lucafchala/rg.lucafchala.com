@@ -55,7 +55,7 @@
     .back-btn:active, .back-btn:hover { color: var(--accent); }
     .breadcrumb {
       font-size: 11px; color: var(--muted); font-family: var(--mono);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px;
     }
     @media (min-width: 480px) { .breadcrumb { max-width: unset; font-size: 12px; } }
     .breadcrumb span { color: var(--border); margin: 0 4px; }
@@ -200,6 +200,7 @@
     .cta-btn {
       display: inline-flex;
       align-items: center;
+      justify-content: center;
       gap: 8px;
       background: linear-gradient(135deg, var(--accent), var(--accent2));
       color: #fff;
@@ -241,7 +242,7 @@
     <a href="index.html" style="color:var(--accent); font-weight:600">Voltar ao início →</a>
   </div>
 
-  <div class="page-wrap">
+  <main class="page-wrap">
 
     <nav class="topnav">
       <a class="back-btn" href="index.html">← Início</a>
@@ -349,7 +350,7 @@
       <a class="nav-link next" href="scan.html">Escanear →</a>
     </div>
 
-  </div>
+  </main>
 
 </body>
 </html>

@@ -55,7 +55,7 @@
     .back-btn:active, .back-btn:hover { color: var(--accent); }
     .breadcrumb {
       font-size: 11px; color: var(--muted); font-family: var(--mono);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px;
     }
     @media (min-width: 480px) { .breadcrumb { max-width: unset; font-size: 12px; } }
     .breadcrumb span { color: var(--border); margin: 0 4px; }
@@ -138,11 +138,13 @@
     .tag-bad { background: rgba(247,95,95,.1); border: 1px solid rgba(247,95,95,.25); color: var(--danger); }
 
     .checklist { list-style: none; display: flex; flex-direction: column; gap: 10px; }
+    /* Sem flex no li: cada trecho em negrito virava uma coluna, com o texto
+       quebrado em pedaços estreitos no celular. */
     .checklist li {
-      display: flex; align-items: flex-start; gap: 10px;
+      position: relative; padding-left: 24px;
       font-size: 13.5px; color: var(--muted); line-height: 1.55;
     }
-    .checklist li::before { content: '✓'; color: var(--ok); font-weight: 700; flex-shrink: 0; margin-top: 1px; }
+    .checklist li::before { content: '✓'; color: var(--ok); font-weight: 700; position: absolute; left: 0; top: 0; }
     .checklist li strong { color: var(--text); }
 
     /* ── Print guide shortcut ── */
@@ -196,7 +198,7 @@
     <a href="index.html" style="color:var(--accent); font-weight:600">Voltar ao início →</a>
   </div>
 
-  <div class="page-wrap">
+  <main class="page-wrap">
 
     <nav class="topnav">
       <a class="back-btn" href="send.html">← Enviar</a>
@@ -327,7 +329,7 @@
       <a class="nav-link next" href="print.html">Imprimir →</a>
     </div>
 
-  </div>
+  </main>
 
 </body>
 </html>
