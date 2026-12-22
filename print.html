@@ -55,7 +55,7 @@
     .back-btn:active, .back-btn:hover { color: var(--accent); }
     .breadcrumb {
       font-size: 11px; color: var(--muted); font-family: var(--mono);
-      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 160px;
+      white-space: nowrap; overflow: hidden; text-overflow: ellipsis; max-width: 200px;
     }
     @media (min-width: 480px) { .breadcrumb { max-width: unset; font-size: 12px; } }
     .breadcrumb span { color: var(--border); margin: 0 4px; }
@@ -104,11 +104,13 @@
       font-size: 14px; font-weight: 700; color: var(--accent);
       flex-shrink: 0; margin-top: 2px;
     }
-    .step-body strong {
+    /* Só o título do passo: negrito no meio do texto continua na linha. */
+    .step-body > strong {
       color: #fff; font-weight: 600; font-size: 15px; line-height: 1.4;
       display: block; margin-bottom: 4px;
     }
     .step-body p { color: var(--muted); font-size: 13.5px; line-height: 1.6; }
+    .step-body p strong { color: var(--text); font-weight: 600; }
 
     /* ── OS tabs ── */
     .tabs-wrap {
@@ -163,11 +165,13 @@
 
     /* ── Checklist ── */
     .checklist { list-style: none; display: flex; flex-direction: column; gap: 12px; }
+    /* Sem flex no li: cada trecho em negrito virava uma coluna, com o texto
+       quebrado em pedaços estreitos no celular. */
     .checklist li {
-      display: flex; align-items: flex-start; gap: 10px;
+      position: relative; padding-left: 24px;
       font-size: 14px; color: var(--muted); line-height: 1.55;
     }
-    .checklist li::before { content: '✓'; color: var(--ok); font-weight: 700; flex-shrink: 0; margin-top: 2px; }
+    .checklist li::before { content: '✓'; color: var(--ok); font-weight: 700; position: absolute; left: 0; top: 0; }
     .checklist li strong { color: var(--text); }
 
     /* ── Problem list ── */
@@ -209,7 +213,7 @@
     <a href="index.html" style="color:var(--accent); font-weight:600">Voltar ao início →</a>
   </div>
 
-  <div class="page-wrap">
+  <main class="page-wrap">
 
     <nav class="topnav">
       <a class="back-btn" href="receive.html">← Receber</a>
@@ -268,9 +272,9 @@
       <h2><span class="sn">3</span> Passo a passo</h2>
       <div class="tabs-wrap">
         <div class="tabs">
-          <button class="tab active" onclick="showOS('adobe', event)">Adobe Reader</button>
-          <button class="tab" onclick="showOS('edge', event)">Edge ou Chrome</button>
-          <button class="tab" onclick="showOS('mac', event)">macOS</button>
+          <button type="button" class="tab active" aria-pressed="true" onclick="showOS('adobe', event)">Adobe Reader</button>
+          <button type="button" class="tab" aria-pressed="false" onclick="showOS('edge', event)">Edge ou Chrome</button>
+          <button type="button" class="tab" aria-pressed="false" onclick="showOS('mac', event)">macOS</button>
         </div>
       </div>
 
@@ -512,14 +516,15 @@
       <a class="nav-link next" href="index.html">Início →</a>
     </div>
 
-  </div>
+  </main>
 
   <script>
     function showOS(os, event) {
       document.querySelectorAll('.os-content').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.tab').forEach(el => el.classList.remove('active'));
+      document.querySelectorAll('.tab').forEach(el => { el.classList.remove('active'); el.setAttribute('aria-pressed', 'false'); });
       document.getElementById('os-' + os).classList.add('active');
       event.currentTarget.classList.add('active');
+      event.currentTarget.setAttribute('aria-pressed', 'true');
     }
   </script>
 </body>
