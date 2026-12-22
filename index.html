@@ -37,8 +37,9 @@
     /* Aviso de lançamento de álbum do fotos (posto pelo _worker.js, estilos em
        /destaque.css): com ele, a coluna vira de cima para baixo, o aviso em
        cima e o PIN embaixo. */
-    body:has(> .lfc-dq) { flex-direction: column; gap: 12px; }
-    body > .lfc-dq { width: 100%; max-width: 480px; margin: 0; }
+    body:has(> aside) { flex-direction: column; gap: 12px; }
+    body > aside { width: 100%; max-width: 480px; }
+    body > aside .lfc-dq { margin: 0; }
 
     /* ── PIN GATE ── */
     #gate {
@@ -327,7 +328,7 @@
 <body>
 
   <!-- PIN GATE -->
-  <div id="gate">
+  <main id="gate">
     <div class="lock-icon">🔒</div>
     <h1>Acesso restrito</h1>
     <p>Digite o PIN para acessar os guias.</p>
@@ -338,16 +339,17 @@
         inputmode="numeric"
         maxlength="8"
         placeholder="••••"
+        aria-label="PIN"
         autocomplete="off"
         autofocus
       />
       <button id="pin-btn" onclick="checkPin()" title="Entrar">→</button>
     </div>
-    <div id="pin-error"></div>
-  </div>
+    <div id="pin-error" role="alert"></div>
+  </main>
 
   <!-- MENU PRINCIPAL -->
-  <div id="menu">
+  <main id="menu">
     <div class="menu-header">
       <div class="eyebrow">rg.lucafchala.com</div>
       <h1>Guias de RG</h1>
@@ -406,7 +408,7 @@
     <div class="logout-btn">
       <button onclick="logout()">Sair da sessão</button>
     </div>
-  </div>
+  </main>
 
   <script>
     // O PIN é conferido no servidor (POST /api/pin, ver _worker.js); a sessão
