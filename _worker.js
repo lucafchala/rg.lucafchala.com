@@ -218,11 +218,13 @@ function limpaDestaque(d) {
 }
 
 function faixaHTML(d) {
-  return '<input type="checkbox" id="lfc-dq-x" class="lfc-dq-chk" aria-label="Fechar aviso">'
-    + '<div class="lfc-dq" role="region" aria-label="Aviso">'
+  // O <aside> envolve também o checkbox: solto, ele fica fora de qualquer região
+  // para quem usa leitor de tela.
+  return '<aside aria-label="Aviso"><input type="checkbox" id="lfc-dq-x" class="lfc-dq-chk" aria-label="Fechar aviso">'
+    + '<div class="lfc-dq">'
     + `<a class="lfc-dq-a" href="${esc(d.url)}"><span class="lfc-dq-k">${esc(d.linha || 'Novo álbum')}</span>`
     + `<span><b>${esc(d.titulo)}</b> · o álbum está no ar</span><span class="lfc-dq-c">Ver o álbum →</span></a>`
-    + '<label class="lfc-dq-x" for="lfc-dq-x" aria-hidden="true">×</label></div>';
+    + '<label class="lfc-dq-x" for="lfc-dq-x" aria-hidden="true">×</label></div></aside>';
 }
 
 /** A página com a faixa (ou a mesma, se não houver onde pôr). */
@@ -231,7 +233,10 @@ function injeta(html, d) {
   const b = html.match(/<body\b[^>]*>/i);
   const h = html.search(/<\/head>/i);
   if (!b || h < 0 || h > b.index) return html;
-  const fim = b.index + b[0].length;
+  // Depois do link "pular para o conteúdo", se a página tiver um: ele precisa
+  // continuar sendo o primeiro Tab.
+  const pular = html.slice(b.index + b[0].length).match(/^\s*<a class="skip"[^>]*>[^<]*<\/a>/);
+  const fim = b.index + b[0].length + (pular ? pular[0].length : 0);
   return html.slice(0, h) + '<link rel="stylesheet" href="/destaque.css">\n' + html.slice(h, fim) + faixaHTML(d) + html.slice(fim);
 }
 
