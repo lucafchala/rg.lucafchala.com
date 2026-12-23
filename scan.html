@@ -31,14 +31,6 @@
       -webkit-font-smoothing: antialiased;
     }
 
-    #auth-block {
-      position: fixed; inset: 0; background: var(--bg);
-      display: flex; align-items: center; justify-content: center;
-      z-index: 9999; flex-direction: column; gap: 14px;
-      font-size: 14px; color: var(--muted); padding: 24px; text-align: center;
-    }
-    #auth-block.hidden { display: none; }
-
     .page-wrap { max-width: 780px; margin: 0 auto; padding: 0 16px 80px; }
     @media (min-width: 600px) { .page-wrap { padding: 0 24px 80px; } }
 
@@ -209,12 +201,6 @@
   </style>
 </head>
 <body>
-
-  <div id="auth-block" class="hidden">
-    <div style="font-size:28px">🔒</div>
-    <div>Sessão expirada.</div>
-    <a href="index.html" style="color:var(--accent); font-weight:600">Voltar ao início →</a>
-  </div>
 
   <main class="page-wrap">
 
