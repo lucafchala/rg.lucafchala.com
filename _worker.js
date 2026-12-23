@@ -5,7 +5,7 @@
  *
  *   POST /api/pin   {pin}  → 204 + cookie de sessão | 401 errado | 429 muitas tentativas
  *   POST /api/sair         → 204 e apaga o cookie
- *   Guias (*.html fora a inicial) sem sessão válida → 302 para /
+ *   Tudo fora a página inicial e os estilos, sem sessão válida → 302 para /
  *
  * Variáveis (painel do Cloudflare Pages):
  *   PIN_HASH        — SHA-256 hex de "rg::" + PIN (obrigatória; sem ela, tudo fechado)
@@ -97,8 +97,11 @@ async function entrar(request, env) {
   if (n >= TENTATIVAS) return json(429, { erro: 'muitas tentativas' }, { 'Retry-After': String(JANELA_S) });
   let pin = '';
   try { pin = String((await request.json()).pin || '').trim().slice(0, 32); } catch { /* corpo inválido = PIN vazio */ }
+  // Conta ANTES de conferir (e apaga se acertar): pedidos simultâneos leriam
+  // todos o mesmo contador. O Cache API não é atômico, então isto encolhe a
+  // brecha, não fecha.
+  await anotaErro(ip, n + 1);
   if (!pin || !iguais(await sha256hex(`rg::${pin}`), String(env.PIN_HASH).toLowerCase())) {
-    await anotaErro(ip, n + 1);
     return json(401, { erro: 'PIN incorreto', restam: Math.max(0, TENTATIVAS - n - 1) });
   }
   await caches.default.delete(urlLimite(ip));
@@ -106,7 +109,10 @@ async function entrar(request, env) {
   return json(204, null, { 'Set-Cookie': `${COOKIE}=${exp}.${await assina(env, exp)}; Path=/; Max-Age=${SESSAO_S}; HttpOnly; Secure; SameSite=Strict` });
 }
 
-const ehGuia = (p) => p.endsWith('.html') ? !PUBLICAS.has(p) : ['/catalog', '/print', '/receive', '/scan', '/send'].includes(p);
+// Fechado por padrão: só isto sai sem sessão. A lista do que PROTEGER não
+// serve, porque o servidor de arquivos decodifica o caminho antes de procurar e
+// o mesmo guia responde por vários endereços.
+const livre = (p) => PUBLICAS.has(p) || p === '/destaque.css' || /^\/fonts\/[\w.-]+$/.test(p);
 
 // Cabeçalhos de segurança em TODA resposta. No modo avançado (_worker.js) o
 // Pages não garante o _headers nas respostas que passam pelo Worker, então
@@ -144,7 +150,7 @@ async function responder(request, env, ctx) {
       : json(405, { erro: 'use POST' }, { Allow: 'POST' });
   }
 
-  if (ehGuia(p)) {
+  if (!livre(p)) {
     if (!(await sessaoValida(request, env))) return new Response(null, { status: 302, headers: { Location: '/', ...semCache } });
     const r = await env.ASSETS.fetch(request);
     const h = new Headers(r.headers);
