@@ -5,8 +5,8 @@ Guias para digitalizar, enviar, receber e imprimir o RG, atrás de um PIN. Cloud
 | Arquivo | O que é |
 |---|---|
 | `index.html` | Tela do PIN e, com sessão, o menu |
-| `catalog.html` | "O que você precisa?": leva ao guia certo |
-| `scan.html`, `send.html`, `receive.html`, `print.html` | Os quatro guias |
+| `catalog.html` | "O que você precisa?": leva ao guia certo. **Fora do menu** enquanto os seis itens são de exemplo; para voltar, preencha e tire o comentário no `index.html` |
+| `scan.html`, `send.html`, `receive.html`, `print.html` | Os quatro guias. O de enviar não traz número nem e-mail: diz para mandar a quem passou o guia |
 | `_worker.js` | Confere o PIN, protege os guias e põe o aviso de álbum |
 | `destaque.css` | Estilo do aviso de álbum |
 | `_headers` | Cabeçalhos de segurança, os mesmos que o `_worker.js` põe em toda resposta (CSP: nada carrega de fora nem sai para fora). Mude os dois juntos; um teste compara |
