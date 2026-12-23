@@ -9,7 +9,7 @@ Guias para digitalizar, enviar, receber e imprimir o RG, atrás de um PIN. Cloud
 | `scan.html`, `send.html`, `receive.html`, `print.html` | Os quatro guias |
 | `_worker.js` | Confere o PIN, protege os guias e põe o aviso de álbum |
 | `destaque.css` | Estilo do aviso de álbum |
-| `_headers` | Cabeçalhos de segurança |
+| `_headers` | Cabeçalhos de segurança, os mesmos que o `_worker.js` põe em toda resposta (CSP: nada carrega de fora nem sai para fora). Mude os dois juntos; um teste compara |
 
 ## PIN (conferido no servidor)
 
