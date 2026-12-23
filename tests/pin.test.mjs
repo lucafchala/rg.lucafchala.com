@@ -39,3 +39,10 @@ test('cinco erros bloqueiam; acertar zera a conta', async () => {
   for (let i = 0; i < 5; i++) assert.equal((await entra('0', '192.0.2.2')).status, 401);
   assert.equal((await entra('1234', '192.0.2.2')).status, 429);
 });
+
+test('toda resposta sai com a CSP, igual à do _headers', async () => {
+  const { readFileSync } = await import('node:fs');
+  const doArquivo = readFileSync(new URL('../_headers', import.meta.url), 'utf8').match(/Content-Security-Policy: (.*)/)[1];
+  for (const p of ['/', '/scan', '/api/pin']) assert.equal((await pede(p)).headers.get('Content-Security-Policy'), doArquivo, p);
+  assert.match(doArquivo, /connect-src 'self';.*frame-ancestors 'none'/);
+});

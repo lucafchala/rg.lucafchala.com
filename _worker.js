@@ -118,6 +118,10 @@ const livre = (p) => PUBLICAS.has(p) || p === '/destaque.css' || /^\/fonts\/[\w.
 // Pages não garante o _headers nas respostas que passam pelo Worker, então
 // eles saem daqui.
 const SEGURANCA = {
+  // As páginas têm script e onclick no próprio HTML, daí o 'unsafe-inline'. O
+  // que esta política garante é que nada carrega de fora nem manda dados para
+  // fora: connect-src, img-src e form-action só aceitam este endereço.
+  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
