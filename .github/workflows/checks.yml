@@ -1,0 +1,18 @@
+name: checks
+
+on:
+  pull_request:
+  push:
+    branches: [main]
+
+permissions:
+  contents: read
+
+jobs:
+  checks:
+    runs-on: ubuntu-latest
+    timeout-minutes: 5
+    steps:
+      - uses: actions/checkout@v7
+      # PIN, sessão, cabeçalhos e "nenhum script no HTML" (a CSP o barraria calada).
+      - run: node --test tests/*.test.mjs

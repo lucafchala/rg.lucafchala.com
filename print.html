@@ -195,6 +195,7 @@
       .nav-link.next { margin-left: auto; }
     }
   </style>
+  <script data-cfasync="false" src="/abas.js" defer></script>
 </head>
 <body>
 
@@ -257,9 +258,9 @@
       <h2><span class="sn">3</span> Passo a passo</h2>
       <div class="tabs-wrap">
         <div class="tabs">
-          <button type="button" class="tab active" aria-pressed="true" onclick="showOS('adobe', event)">Adobe Reader</button>
-          <button type="button" class="tab" aria-pressed="false" onclick="showOS('edge', event)">Edge ou Chrome</button>
-          <button type="button" class="tab" aria-pressed="false" onclick="showOS('mac', event)">macOS</button>
+          <button type="button" class="tab active" aria-pressed="true" data-aba="os-adobe">Adobe Reader</button>
+          <button type="button" class="tab" aria-pressed="false" data-aba="os-edge">Edge ou Chrome</button>
+          <button type="button" class="tab" aria-pressed="false" data-aba="os-mac">macOS</button>
         </div>
       </div>
 
@@ -503,14 +504,5 @@
 
   </main>
 
-  <script>
-    function showOS(os, event) {
-      document.querySelectorAll('.os-content').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.tab').forEach(el => { el.classList.remove('active'); el.setAttribute('aria-pressed', 'false'); });
-      document.getElementById('os-' + os).classList.add('active');
-      event.currentTarget.classList.add('active');
-      event.currentTarget.setAttribute('aria-pressed', 'true');
-    }
-  </script>
 </body>
 </html>
