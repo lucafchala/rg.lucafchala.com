@@ -139,6 +139,9 @@
       width: 100%;
       max-width: 480px;
     }
+    /* Com sessão (o Worker, ou entrada.js, põe o atributo): sai o PIN, entra o menu. */
+    html[data-sessao="1"] #gate { display: none; }
+    html[data-sessao="1"] #menu { display: block; }
 
     .menu-header {
       text-align: center;
@@ -323,6 +326,7 @@
     }
     .logout-btn button:active { color: var(--danger); }
   </style>
+  <script data-cfasync="false" src="/entrada.js" defer></script>
 </head>
 <body>
 
@@ -342,7 +346,7 @@
         autocomplete="off"
         autofocus
       />
-      <button id="pin-btn" type="button" onclick="checkPin()" title="Entrar" aria-label="Entrar">→</button>
+      <button id="pin-btn" type="button" title="Entrar" aria-label="Entrar">→</button>
     </div>
     <div id="pin-error" role="alert"></div>
   </main>
@@ -408,55 +412,9 @@
     </div>
 
     <div class="logout-btn">
-      <button onclick="logout()">Sair da sessão</button>
+      <button id="sair" type="button">Sair da sessão</button>
     </div>
   </main>
 
-  <script>
-    // O PIN é conferido no servidor (POST /api/pin, ver _worker.js); a sessão
-    // fica num cookie HttpOnly. A página só sabe se há sessão: data-sessao="1".
-    async function checkPin() {
-      const input = document.getElementById('pin-input');
-      const errorEl = document.getElementById('pin-error');
-      const pin = input.value.trim();
-      if (!pin) return;
-      let r;
-      try {
-        r = await fetch('/api/pin', { method: 'POST', headers: { 'Content-Type': 'application/json' }, body: JSON.stringify({ pin }), credentials: 'same-origin' });
-      } catch (e) {
-        r = null;
-      }
-      if (r && r.status === 204) {
-        unlock();
-        return;
-      }
-      errorEl.textContent = !r ? 'Sem conexão. Tente de novo.'
-        : r.status === 429 ? 'Muitas tentativas. Espere 15 minutos.'
-        : r.status === 401 ? 'PIN incorreto.'
-        : 'Não deu para conferir agora. Tente de novo.';
-      input.classList.add('error');
-      input.value = '';
-      input.focus();
-    }
-    function unlock() {
-      document.getElementById('gate').style.display = 'none';
-      document.getElementById('menu').style.display = 'block';
-    }
-    async function logout() {
-      try { await fetch('/api/sair', { method: 'POST', credentials: 'same-origin' }); } catch (e) { /* recarrega mesmo assim */ }
-      location.reload();
-    }
-    document.getElementById('pin-input').addEventListener('keydown', e => {
-      if (e.key === 'Enter') checkPin();
-    });
-    // A mensagem fica até a pessoa digitar de novo: sumindo sozinha em 1 s não
-    // dava tempo de ler.
-    document.getElementById('pin-input').addEventListener('input', e => {
-      e.target.classList.remove('error');
-      document.getElementById('pin-error').textContent = '';
-    });
-
-    if (document.documentElement.dataset.sessao === '1') unlock();
-  </script>
 </body>
 </html>

@@ -18,9 +18,9 @@ const env = {
 const pede = (caminho, init) => worker.fetch(new Request(`https://rg.exemplo${caminho}`, init), env, { waitUntil() {} });
 const entra = (pin, ip) => pede('/api/pin', { method: 'POST', headers: { 'CF-Connecting-IP': ip }, body: JSON.stringify({ pin }) });
 
-test('sem sessão: só a inicial e os estilos', async () => {
-  for (const p of ['/', '/index.html', '/destaque.css', '/fonts/fontes.css']) assert.equal((await pede(p)).status, 200, p);
-  for (const p of ['/scan', '/scan.html', '/%73can', '//scan', '/%2Fscan', '/x/..%2Fscan', '/fonts/..%2Fscan', '/README.md', '/_worker.js', '/tests/pin.test.mjs']) {
+test('sem sessão: só a inicial, o script dela e os estilos', async () => {
+  for (const p of ['/', '/index.html', '/entrada.js', '/destaque.css', '/fonts/fontes.css']) assert.equal((await pede(p)).status, 200, p);
+  for (const p of ['/scan', '/scan.html', '/%73can', '//scan', '/%2Fscan', '/x/..%2Fscan', '/fonts/..%2Fscan', '/README.md', '/_worker.js', '/abas.js', '/tests/pin.test.mjs']) {
     assert.equal((await pede(p)).status, 302, p);
   }
 });
@@ -44,5 +44,22 @@ test('toda resposta sai com a CSP, igual à do _headers', async () => {
   const { readFileSync } = await import('node:fs');
   const doArquivo = readFileSync(new URL('../_headers', import.meta.url), 'utf8').match(/Content-Security-Policy: (.*)/)[1];
   for (const p of ['/', '/scan', '/api/pin']) assert.equal((await pede(p)).headers.get('Content-Security-Policy'), doArquivo, p);
-  assert.match(doArquivo, /connect-src 'self';.*frame-ancestors 'none'/);
+  assert.match(doArquivo, /script-src 'self';.*connect-src 'self';.*frame-ancestors 'none'/);
+});
+
+// A CSP não deixa rodar script escrito no HTML. Um onclick novo não daria erro
+// aqui: o botão só pararia de responder em produção.
+test('nenhuma página tem script ou evento no HTML, e toda aba acha o painel dela', async () => {
+  const { readFileSync, readdirSync } = await import('node:fs');
+  const raiz = new URL('../', import.meta.url);
+  const paginas = readdirSync(raiz).filter((f) => f.endsWith('.html'));
+  assert.ok(paginas.length >= 6);
+  for (const f of paginas) {
+    const html = readFileSync(new URL(f, raiz), 'utf8');
+    for (const [tag] of html.matchAll(/<script\b[^>]*>/g)) assert.match(tag, /^<script data-cfasync="false" src="\/[a-z]+\.js" defer>$/, f);
+    assert.doesNotMatch(html, /<[^>]+\son[a-z]+\s*=|javascript:/i, f);
+    const paineis = [...html.matchAll(/data-aba="([^"]+)"/g)].map((m) => m[1]);
+    for (const id of paineis) assert.ok(html.includes(`id="${id}"`), `${f} #${id}`);
+    assert.equal(html.includes('src="/abas.js"'), paineis.length > 0, f);
+  }
 });

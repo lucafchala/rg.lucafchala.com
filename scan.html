@@ -199,6 +199,7 @@
       .nav-link.next { margin-left: auto; }
     }
   </style>
+  <script data-cfasync="false" src="/abas.js" defer></script>
 </head>
 <body>
 
@@ -264,11 +265,11 @@
       <h2><span class="sn">3</span> Passo a passo</h2>
       <div class="tabs-wrap">
         <div class="tabs">
-          <button type="button" class="tab active" aria-pressed="true" onclick="showBrand('epson', event)">Epson</button>
-          <button type="button" class="tab" aria-pressed="false" onclick="showBrand('hp', event)">HP</button>
-          <button type="button" class="tab" aria-pressed="false" onclick="showBrand('canon', event)">Canon</button>
-          <button type="button" class="tab" aria-pressed="false" onclick="showBrand('brother', event)">Brother</button>
-          <button type="button" class="tab tab-exception" aria-pressed="false" onclick="showBrand('phone', event)">Sem scanner</button>
+          <button type="button" class="tab active" aria-pressed="true" data-aba="brand-epson">Epson</button>
+          <button type="button" class="tab" aria-pressed="false" data-aba="brand-hp">HP</button>
+          <button type="button" class="tab" aria-pressed="false" data-aba="brand-canon">Canon</button>
+          <button type="button" class="tab" aria-pressed="false" data-aba="brand-brother">Brother</button>
+          <button type="button" class="tab tab-exception" aria-pressed="false" data-aba="brand-phone">Sem scanner</button>
         </div>
       </div>
 
@@ -581,14 +582,5 @@
 
   </main>
 
-  <script>
-    function showBrand(brand, event) {
-      document.querySelectorAll('.brand-content').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.tab').forEach(el => { el.classList.remove('active'); el.setAttribute('aria-pressed', 'false'); });
-      document.getElementById('brand-' + brand).classList.add('active');
-      event.currentTarget.classList.add('active');
-      event.currentTarget.setAttribute('aria-pressed', 'true');
-    }
-  </script>
 </body>
 </html>

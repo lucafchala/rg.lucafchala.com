@@ -191,6 +191,7 @@
       .nav-link.next { margin-left: auto; }
     }
   </style>
+  <script data-cfasync="false" src="/abas.js" defer></script>
 </head>
 <body>
 
@@ -229,8 +230,8 @@
 
       <div class="tabs-wrap">
         <div class="tabs">
-          <button type="button" class="tab active" aria-pressed="true" onclick="showCh('whatsapp', event)">WhatsApp</button>
-          <button type="button" class="tab" aria-pressed="false" onclick="showCh('email', event)">E-mail</button>
+          <button type="button" class="tab active" aria-pressed="true" data-aba="ch-whatsapp">WhatsApp</button>
+          <button type="button" class="tab" aria-pressed="false" data-aba="ch-email">E-mail</button>
         </div>
       </div>
 
@@ -347,14 +348,5 @@
 
   </main>
 
-  <script>
-    function showCh(ch, event) {
-      document.querySelectorAll('.ch-content').forEach(el => el.classList.remove('active'));
-      document.querySelectorAll('.tab').forEach(el => { el.classList.remove('active'); el.setAttribute('aria-pressed', 'false'); });
-      document.getElementById('ch-' + ch).classList.add('active');
-      event.currentTarget.classList.add('active');
-      event.currentTarget.setAttribute('aria-pressed', 'true');
-    }
-  </script>
 </body>
 </html>

@@ -5,7 +5,7 @@
  *
  *   POST /api/pin   {pin}  → 204 + cookie de sessão | 401 errado | 429 muitas tentativas
  *   POST /api/sair         → 204 e apaga o cookie
- *   Tudo fora a página inicial e os estilos, sem sessão válida → 302 para /
+ *   Tudo fora a página inicial, o script dela e os estilos, sem sessão válida → 302 para /
  *
  * Variáveis (painel do Cloudflare Pages):
  *   PIN_HASH        — SHA-256 hex de "rg::" + PIN (obrigatória; sem ela, tudo fechado)
@@ -112,16 +112,16 @@ async function entrar(request, env) {
 // Fechado por padrão: só isto sai sem sessão. A lista do que PROTEGER não
 // serve, porque o servidor de arquivos decodifica o caminho antes de procurar e
 // o mesmo guia responde por vários endereços.
-const livre = (p) => PUBLICAS.has(p) || p === '/destaque.css' || /^\/fonts\/[\w.-]+$/.test(p);
+const livre = (p) => PUBLICAS.has(p) || p === '/entrada.js' || p === '/destaque.css' || /^\/fonts\/[\w.-]+$/.test(p);
 
 // Cabeçalhos de segurança em TODA resposta. No modo avançado (_worker.js) o
 // Pages não garante o _headers nas respostas que passam pelo Worker, então
 // eles saem daqui.
 const SEGURANCA = {
-  // As páginas têm script e onclick no próprio HTML, daí o 'unsafe-inline'. O
-  // que esta política garante é que nada carrega de fora nem manda dados para
-  // fora: connect-src, img-src e form-action só aceitam este endereço.
-  'Content-Security-Policy': "default-src 'self'; script-src 'self' 'unsafe-inline'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
+  // Só roda script de arquivo deste endereço: nem um <script> posto no meio do
+  // HTML, nem um onclick (o script contra robôs da Cloudflare cai aqui também).
+  // E nada manda dados para fora: connect-src, img-src e form-action idem.
+  'Content-Security-Policy': "default-src 'self'; script-src 'self'; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; connect-src 'self'; object-src 'none'; base-uri 'none'; form-action 'self'; frame-ancestors 'none'",
   'X-Frame-Options': 'DENY',
   'X-Content-Type-Options': 'nosniff',
   'Referrer-Policy': 'no-referrer',
